@@ -211,7 +211,7 @@ def test_quota_exceeded_pro_message(monkeypatch, logged_in_user):
     resp = client.post("/api/v1/analysis", json={"input_text": "什么是 SQL 注入？"})
     assert resp.status_code == 429
     assert resp.json()["detail"]["code"] == "quota_exceeded"
-    assert "200 次/天" in resp.json()["detail"]["message"]
+    assert "50 次/天" in resp.json()["detail"]["message"]
 
 
 def test_increment_failure_returns_503(monkeypatch, logged_in_user):

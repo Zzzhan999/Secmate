@@ -97,8 +97,44 @@ async function fetchJson<T>(path: string): Promise<T> {
   return (await resp.json()) as T;
 }
 
+export interface RedeemResult {
+  plan: string;
+  days: number | null;
+  expires_at: string | null;
+}
+
 export function fetchProfile(): Promise<UserProfile> {
   return fetchJson<UserProfile>("/api/user/profile");
+}
+
+export async function redeemCode(code: string): Promise<RedeemResult> {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    ...(await getAuthHeaders()),
+  };
+  const resp = await fetch("/api/redeem", {
+    method: "POST",
+    headers,
+    body: JSON.stringify({ code }),
+  });
+  if (resp.status === 401) {
+    await supabase?.auth.signOut();
+    throw new ApiError("invalid_token", "登录已过期，请重新登录。");
+  }
+  if (!resp.ok) {
+    let errCode = "unknown";
+    let message = `请求失败（HTTP ${resp.status}）`;
+    try {
+      const body = await resp.json();
+      const detail = body.detail ?? body;
+      errCode = detail.code ?? errCode;
+      message = detail.message ?? message;
+    } catch {
+      // 非 JSON 错误体，保留默认文案
+    }
+    throw new ApiError(errCode, message);
+  }
+  return (await resp.json()) as RedeemResult;
 }
 
 export function fetchPlans(): Promise<{ plans: PricingPlan[] }> {

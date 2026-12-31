@@ -7,7 +7,7 @@ class Settings(BaseSettings):
     """全局配置：从 backend/.env 读取，部署时可用平台环境变量覆盖。"""
 
     app_name: str = "SecMate API"
-    app_version: str = "0.1.0"
+    app_version: str = "0.4.0"
     environment: str = "development"
 
     # CORS：JSON 数组格式，如 ["http://localhost:3000","https://secmate.app"]

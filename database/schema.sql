@@ -134,3 +134,75 @@ as $$
   returning count;
 $$;
 grant execute on function public.check_and_increment_usage(uuid, int) to service_role;
+
+-- ========== 10. 兑换码（阶段4，2026-12-31）：无支付资质时的开通通道 ==========
+-- 已有库请改跑 database/migrations/2026-12-31_redeem_codes.sql（幂等）
+create table if not exists public.redeem_codes (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  plan text not null default 'pro' check (plan in ('pro')),
+  days int not null check (days > 0 and days <= 3660),
+  status text not null default 'unused' check (status in ('unused', 'used', 'revoked')),
+  used_by uuid references public.profiles(id) on delete set null,
+  used_at timestamptz,
+  note text,
+  created_at timestamptz not null default now()
+);
+create index if not exists idx_redeem_codes_status
+  on public.redeem_codes (status, created_at desc);
+
+-- 不建 policy：兑换码只允许服务端经 RPC 核销，前端查不到码是否存在
+alter table public.redeem_codes enable row level security;
+
+create or replace function public.redeem_code(p_code text, p_user_id uuid)
+returns jsonb
+language plpgsql
+security definer set search_path = public
+as $$
+declare
+  v_row public.redeem_codes%rowtype;
+  v_base timestamptz;
+  v_expires timestamptz;
+begin
+  if p_user_id is null or not exists (select 1 from public.profiles where id = p_user_id) then
+    return jsonb_build_object('ok', false, 'reason', 'no_user');
+  end if;
+
+  select * into v_row
+  from public.redeem_codes
+  where code = upper(btrim(p_code))
+  for update;
+
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'not_found');
+  end if;
+  if v_row.status <> 'unused' then
+    return jsonb_build_object('ok', false, 'reason', v_row.status);
+  end if;
+
+  update public.redeem_codes
+     set status = 'used', used_by = p_user_id, used_at = now()
+   where id = v_row.id;
+
+  select max(expires_at) into v_base
+  from public.subscriptions
+  where user_id = p_user_id and status = 'active';
+
+  if v_base is null or v_base < now() then
+    v_base := now();
+  end if;
+  v_expires := v_base + make_interval(days => v_row.days);
+
+  insert into public.subscriptions (user_id, plan, status, started_at, expires_at, provider)
+  values (p_user_id, 'pro', 'active', now(), v_expires, 'redeem')
+  on conflict (user_id) do update
+    set plan = 'pro', status = 'active', expires_at = v_expires, provider = 'redeem';
+
+  update public.profiles set plan = 'pro' where id = p_user_id;
+
+  return jsonb_build_object('ok', true, 'plan', 'pro', 'days', v_row.days,
+                            'expires_at', v_expires, 'code_id', v_row.id);
+end;
+$$;
+
+grant execute on function public.redeem_code(text, uuid) to service_role;
