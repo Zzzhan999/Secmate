@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CreditCard, History, LogOut } from "lucide-react";
+import { CreditCard, History, KeyRound, LogOut } from "lucide-react";
 
 import { QuotaBadge } from "@/components/quota-badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -40,6 +40,13 @@ export function UserMenu() {
         >
           <History className="size-4" />
           分析历史
+        </Link>
+        <Link
+          href="/pricing#redeem"
+          className="flex items-center gap-2 rounded-md px-2.5 py-1.5 text-sm transition-colors hover:bg-muted"
+        >
+          <KeyRound className="size-4" />
+          兑换码
         </Link>
         <Link
           href="/pricing"
