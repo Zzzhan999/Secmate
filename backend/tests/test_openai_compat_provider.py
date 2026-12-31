@@ -38,3 +38,30 @@ async def test_stream_chat_raises_provider_error_on_http_error():
     with pytest.raises(ProviderError):
         async for _ in provider.stream_chat([{"role": "user", "content": "hi"}]):
             pass
+
+
+async def test_non_ascii_key_gives_readable_error():
+    """没改 .env 占位符时，要报"去填 Key"，不能抛编码异常。"""
+    provider = OpenAICompatProvider(
+        base_url="https://example.com/v1", api_key="sk-替换为你的密钥", model="deepseek-chat"
+    )
+    with pytest.raises(ProviderError) as exc:
+        async for _ in provider.stream_chat([{"role": "user", "content": "hi"}]):
+            pass
+    assert "AI_API_KEY" in str(exc.value)
+
+
+async def test_blank_key_sends_no_authorization_header():
+    seen: dict[str, str | None] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen["auth"] = request.headers.get("authorization")
+        return _sse_handler(request)
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    provider = OpenAICompatProvider(
+        base_url="http://localhost:11434/v1", api_key="   ", model="qwen2.5:7b", http_client=client
+    )
+    tokens = [t async for t in provider.stream_chat([{"role": "user", "content": "hi"}])]
+    assert "".join(tokens) == "你好，世界"
+    assert seen["auth"] is None

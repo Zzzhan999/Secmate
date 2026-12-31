@@ -26,9 +26,17 @@ class OpenAICompatProvider(BaseProvider):
 
     async def stream_chat(self, messages: list[dict[str, str]]) -> AsyncIterator[str]:
         payload = {"model": self.model, "messages": messages, "stream": True}
+        # 密钥含中文/空格时（多半是还没改 .env 里的占位符）HTTP 头无法编码，
+        # 会抛 UnicodeEncodeError 并被上层包成"未知异常"。这里提前给出可读的报错。
+        key = (self.api_key or "").strip()
+        if key and not key.isascii():
+            raise ProviderError(
+                "AI_API_KEY 配置有误：包含非 ASCII 字符（可能还是 .env 里的占位符），"
+                "请打开 backend/.env 填入真实的 API Key"
+            )
         headers = {"Content-Type": "application/json"}
-        if self.api_key:
-            headers["Authorization"] = f"Bearer {self.api_key}"
+        if key:
+            headers["Authorization"] = f"Bearer {key}"
 
         async def _stream(client: httpx.AsyncClient) -> AsyncIterator[str]:
             try:

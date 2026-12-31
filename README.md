@@ -17,6 +17,7 @@
 -->
 
 > **在线体验**：部署完成后把地址填在这里（部署步骤见 [`docs/deploy.md`](docs/deploy.md)）。
+> **想在自己电脑上跑**（不需要服务器、不需要域名）：看 [`INSTALL.md`](INSTALL.md)，Windows 两条命令搞定。
 
 ---
 
@@ -149,6 +150,12 @@ cd frontend && npm run test
 | 4 | 商业化（用户 / 配额 / 历史 / 兑换码） | ✅ |
 | 5 | 优化（收藏 / 分享 / SEO / 统计） | 进行中 |
 | 6 | 在线支付（微信 / 支付宝 / Stripe）与团队版 | 计划中 |
+
+## 本地部署给其他人用
+
+- `INSTALL.md` — 三种模式（极简 / Supabase 完整版 / Ollama 离线）+ 常见报错
+- `scripts/local-setup.ps1`、`scripts/local-start.ps1` — Windows 一键准备与启动（macOS/Linux 用同名 `.sh`）
+- `scripts/package.ps1` — 打可分发 zip，自动排除密钥并做一次密钥扫描
 
 ## 贡献
 

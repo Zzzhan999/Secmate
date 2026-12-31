@@ -2,6 +2,21 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)。日期为发布日。
 
+## [v0.5.0] — 2026-12-31
+
+### 新增
+
+- **本地分发包**：让拿到源码的人在自己电脑上 5 分钟跑起来
+  - `INSTALL.md`：三种模式（极简 / 带 Supabase 的完整版 / Ollama 全离线）+ 常见报错
+  - `scripts/local-setup.ps1` / `.sh`：建虚拟环境、装依赖、生成配置模板，缺 Node / Python 时给出人话提示
+  - `scripts/local-start.ps1` / `.sh`：同时拉起前后端，**端口被占用自动顺延**并同步 `BACKEND_API_URL`，关窗即停
+  - `scripts/package.ps1`：打干净 zip（排除 `node_modules` / `.venv` / `.next` / `.git` / `.env`），并扫描密钥，命中即中止打包
+
+### 修复
+
+- **未填 AI Key 时报错不可读**：`.env` 占位符含中文会让 HTTP 头编码失败，被上层包成"未知异常"。现在提前检测非 ASCII 密钥并返回可读提示
+- `.env.example` 的 `AI_API_KEY` 占位符改为空值，附带申请说明
+
 ## [v0.4.0] — 2026-12-31
 
 ### 新增
